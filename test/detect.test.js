@@ -7314,3 +7314,29 @@ test("invented-stat matches figures with a currency sign (issue #641)", () => {
   assert.deepStrictEqual(hits('const x = { value: "$49" };\n', "price.ts"), []);
   assert.deepStrictEqual(hits("<span>Save $10K</span>\n", "Banner.tsx"), []);
 });
+
+test("clickable-div leaves Alpine's @click.outside and @click.away alone (issue #637)", () => {
+  const clickLines = (src, file = "menu.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+
+  const menu = [
+    '<div x-data="{ open: false }">',
+    '  <button @click="open = !open">Account</button>',
+    '  <div x-show="open" @click.outside="open = false">Settings</div>',
+    '  <div x-show="open" x-on:click.outside="open = false">Settings</div>',
+    '  <div x-show="open" @click.away="open = false">Settings</div>',
+    '  <div x-show="open" x-on:click.away="open = false">Settings</div>',
+    '  <div x-show="open" @click.outside.window="open = false">Settings</div>',
+    "</div>",
+    "",
+  ].join("\n");
+  assert.deepStrictEqual(clickLines(menu), []);
+
+  // A plain click handler next to `.outside` is still a click on the element.
+  assert.deepStrictEqual(clickLines('<div @click.outside="open = false" @click="pick()">Settings</div>\n'), [1]);
+  assert.deepStrictEqual(clickLines('<div @click="pick()" x-on:click.away="open = false">Settings</div>\n'), [1]);
+  // Other modifiers keep the click on the element itself.
+  for (const attr of ['@click.self="open = false"', '@click.prevent="pick()"', 'x-on:click.stop="pick()"', '@click="pick()"', '@click.outsider="pick()"']) {
+    assert.deepStrictEqual(clickLines(`<div class="overlay" ${attr}>Settings</div>\n`), [1], attr);
+  }
+});
