@@ -7296,3 +7296,21 @@ test("tracked-caps-label reads quoted attribute values in table header selectors
   // A space inside quotes does not split the compound selector: this one is still a th.
   assert.deepStrictEqual(lines('th[title="a] b"]'), []);
 });
+
+test("invented-stat matches figures with a currency sign (issue #641)", () => {
+  const hits = (code, file, opts = { kind: "web" }) =>
+    scanSource(code, file, opts)
+      .filter((f) => f.rule === "invented-stat")
+      .map((f) => f.line);
+  assert.deepStrictEqual(hits("<p>$2.5M</p>\n", "Stats.tsx"), [1]);
+  assert.deepStrictEqual(hits('const stats = [{ value: "$10K+", label: "Paid out" }];\n', "stats.ts"), [1]);
+  assert.deepStrictEqual(hits('const stats = [{ stat: "£500K" }];\n', "stats.ts"), [1]);
+  assert.deepStrictEqual(hits('Text("€1.2M")\n', "Stats.swift"), [1]);
+  assert.deepStrictEqual(hits('Text("\\$2.5M")\n', "Stats.kt", { kind: "kotlin" }), [1]);
+  assert.deepStrictEqual(hits("Text('\\$1.2M')\n", "Stats.dart"), [1]);
+  // Near misses stay quiet
+  assert.deepStrictEqual(hits("<p>$49</p>\n", "Price.tsx"), []);
+  assert.deepStrictEqual(hits("<p>$9.99</p>\n", "Price.tsx"), []);
+  assert.deepStrictEqual(hits('const x = { value: "$49" };\n', "price.ts"), []);
+  assert.deepStrictEqual(hits("<span>Save $10K</span>\n", "Banner.tsx"), []);
+});
