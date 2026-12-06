@@ -5186,7 +5186,8 @@ const rules = [
           if (receiver) {
             if (receiver[1] === "configuration") {
               const owner = /(\w+)\s*[?!]*\s*\.\s*configuration\s*[?!]*\s*\.\s*$/.exec(before);
-              return !!owner && /(?:button|btn)$/i.test(owner[1]);
+              if (owner) return /(?:button|btn)$/i.test(owner[1]);
+              return configVars.has(receiver[1]);
             }
             return /(?:button|btn)$/i.test(receiver[1]) || configVars.has(receiver[1]);
           }

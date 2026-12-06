@@ -1191,11 +1191,15 @@ test("vague-button reads a UIButton.Configuration title (issue #846)", () => {
   assert.deepStrictEqual(lines('payButton.configuration?.title = "Submit"\n'), [1]);
   assert.deepStrictEqual(lines('payButton.configuration!.title = "Submit"\n'), [1]);
   assert.deepStrictEqual(lines('payButton.configuration.title = "Submit"\n'), [1]);
-  // A variable created from UIButton.Configuration.<style>() in the same file.
+  // A variable created from UIButton.Configuration.<style>() in the same file,
+  // including when the variable itself is named `configuration` (issue #900).
   assert.deepStrictEqual(lines('var config = UIButton.Configuration.filled()\nconfig.title = "Submit"\nlet payButton = UIButton(configuration: config)\n'), [2]);
+  assert.deepStrictEqual(lines('var configuration = UIButton.Configuration.filled()\nconfiguration.title = "Submit"\nlet payButton = UIButton(configuration: configuration)\n'), [2]);
   // A header label and a specific label stay quiet.
   assert.deepStrictEqual(lines('headerLabel.text = "Submit"\n'), []);
+  assert.deepStrictEqual(lines('headerLabel.configuration?.title = "Submit"\n'), []);
   assert.deepStrictEqual(lines('var config = UIButton.Configuration.filled()\nconfig.title = "Save address"\n'), []);
+  assert.deepStrictEqual(lines('var configuration = UIButton.Configuration.filled()\nconfiguration.title = "Save address"\n'), []);
 });
 
 test("vague-button leaves .text assignments and Compose Text(text = ...) alone (issue #619)", () => {
